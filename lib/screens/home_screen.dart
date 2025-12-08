@@ -99,8 +99,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+      body: CustomScrollView(
+        slivers: [
           SliverAppBar(
             title: const Text('Daily Notes'),
             centerTitle: true,
@@ -184,122 +184,130 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-        ],
-        body: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-                ? Center(child: Text('Error: $_error'))
-                : _notes.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              _showArchived ? Icons.archive_outlined : Icons.note_outlined,
-                              size: 64,
-                              color: Colors.grey,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _showArchived
-                                  ? 'No archived notes'
-                                  : _searchQuery.isNotEmpty
-                                      ? 'No search results'
-                                      : 'No notes yet',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                          ],
-                        ),
-                      )
-                    : MasonryGridView.count(
-                        padding: const EdgeInsets.all(12),
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        itemCount: _notes.length,
-                        itemBuilder: (context, index) {
-                          final note = _notes[index];
-                          final color = _parseColor(note.color);
-                          // Determine text color based on background
-                          final textColor = ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-                              ? Colors.white
-                              : Colors.black87;
+          if (_isLoading)
+            const SliverFillRemaining(
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null)
+            SliverFillRemaining(
+              child: Center(child: Text('Error: $_error')),
+            )
+          else if (_notes.isEmpty)
+            SliverFillRemaining(
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _showArchived ? Icons.archive_outlined : Icons.note_outlined,
+                      size: 64,
+                      color: Colors.grey,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      _showArchived
+                          ? 'No archived notes'
+                          : _searchQuery.isNotEmpty
+                              ? 'No search results'
+                              : 'No notes yet',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.all(12),
+              sliver: SliverMasonryGrid.count(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childCount: _notes.length,
+                itemBuilder: (context, index) {
+                  final note = _notes[index];
+                  final color = _parseColor(note.color);
+                  final textColor = ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+                      ? Colors.white
+                      : Colors.black87;
 
-                          return GestureDetector(
-                            onTap: () => _navigateToEditor(note: note),
-                            child: Hero(
-                              tag: 'note_${note.id}',
-                              child: Card(
-                                color: color,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  side: BorderSide(
+                  return GestureDetector(
+                    onTap: () => _navigateToEditor(note: note),
+                    child: Hero(
+                      tag: 'note_${note.id}',
+                      child: Card(
+                        color: color,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: Colors.black.withAlpha(20),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (note.category != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  decoration: BoxDecoration(
                                     color: Colors.black.withAlpha(20),
-                                    width: 0.5,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    note.category!,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: textColor.withAlpha(200),
+                                    ),
                                   ),
                                 ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16.0),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      if (note.category != null)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                          margin: const EdgeInsets.only(bottom: 8),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withAlpha(20),
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            note.category!,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              color: textColor.withAlpha(200),
-                                            ),
-                                          ),
-                                        ),
-                                      Text(
-                                        note.title,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                          color: textColor,
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        note.content,
-                                        maxLines: 6,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(color: textColor.withAlpha(200)),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            DateFormat.MMMd().format(note.updatedAt),
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: textColor.withAlpha(150),
-                                            ),
-                                          ),
-                                          if (note.isArchived)
-                                            Icon(Icons.archive, size: 16, color: textColor.withAlpha(150)),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
+                              Text(
+                                note.title,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: textColor,
                                 ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          );
-                        },
+                              const SizedBox(height: 8),
+                              Text(
+                                note.content,
+                                maxLines: 6,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: textColor.withAlpha(200)),
+                              ),
+                              const SizedBox(height: 16),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    DateFormat.MMMd().format(note.updatedAt),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: textColor.withAlpha(150),
+                                    ),
+                                  ),
+                                  if (note.isArchived)
+                                    Icon(Icons.archive, size: 16, color: textColor.withAlpha(150)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _navigateToEditor(),
