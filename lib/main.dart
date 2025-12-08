@@ -1,9 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'screens/home_screen.dart';
+import 'package:provider/provider.dart';
+import 'providers/theme_provider.dart';
+import 'providers/notes_provider.dart';
+import 'screens/main_screen.dart';
 
 void main() {
-  runApp(const DailyNotesApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => NotesProvider()),
+      ],
+      child: const DailyNotesApp(),
+    ),
+  );
 }
 
 class DailyNotesApp extends StatelessWidget {
@@ -11,6 +22,8 @@ class DailyNotesApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    
     return MaterialApp(
       title: 'Daily Notes',
       debugShowCheckedModeBanner: false,
@@ -34,8 +47,8 @@ class DailyNotesApp extends StatelessWidget {
         useMaterial3: true,
         textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
       ),
-      themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      themeMode: themeProvider.themeMode,
+      home: const MainScreen(),
     );
   }
 }
